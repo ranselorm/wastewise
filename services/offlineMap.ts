@@ -1,7 +1,7 @@
 import { OfflineManager, type OfflinePackStatus } from "@maplibre/maplibre-react-native";
 import * as Network from "expo-network";
 
-const CAMBRIDGE_PACK_NAME = "wastewise-cambridge-streets-v1";
+const CAMBRIDGE_PACK_VERSION = 1;
 const CAMBRIDGE_BOUNDS: [GeoJSON.Position, GeoJSON.Position] = [
   [0.015, 52.155],
   [0.245, 52.27],
@@ -34,7 +34,7 @@ export function canDownloadOfflineMap(network: Network.NetworkState): boolean {
 
 function fromPackStatus(status: OfflinePackStatus): OfflineMapProgress {
   const percentage = Math.max(0, Math.min(100, Math.round(status.percentage)));
-  if (percentage >= 100) {
+  if (status.state === "complete" || percentage >= 100) {
     return { status: "ready", percentage: 100, message: "Cambridge map is ready for offline use." };
   }
   return {
@@ -44,13 +44,22 @@ function fromPackStatus(status: OfflinePackStatus): OfflineMapProgress {
   };
 }
 
+async function getCambridgePack() {
+  const packs = await OfflineManager.getPacks();
+  return packs.find(
+    (pack) =>
+      pack.metadata.area === "Cambridge" &&
+      pack.metadata.version === CAMBRIDGE_PACK_VERSION,
+  );
+}
+
 export async function getCambridgeOfflineMapProgress(): Promise<OfflineMapProgress> {
   if (!cambridgeMapStyle) {
     return { status: "unavailable", percentage: 0, message: "Offline map is not configured in this build." };
   }
 
   try {
-    const pack = await OfflineManager.getPack(CAMBRIDGE_PACK_NAME);
+    const pack = await getCambridgePack();
     return pack ? fromPackStatus(await pack.status()) : {
       status: "waiting-for-wifi",
       percentage: 0,
@@ -74,10 +83,12 @@ export async function prepareCambridgeOfflineMap(
     return () => {};
   }
 
+  let listeningPackId: string | null = null;
+
   try {
     OfflineManager.setProgressEventThrottle(1_000);
     OfflineManager.setTileCountLimit(20_000);
-    const existing = await OfflineManager.getPack(CAMBRIDGE_PACK_NAME);
+    const existing = await getCambridgePack();
 
     const progressListener = (_pack: unknown, status: OfflinePackStatus) => {
       onProgress(fromPackStatus(status));
@@ -93,23 +104,24 @@ export async function prepareCambridgeOfflineMap(
     if (existing) {
       const status = await existing.status();
       onProgress(fromPackStatus(status));
-      if (status.percentage < 100) {
-        await OfflineManager.subscribe(CAMBRIDGE_PACK_NAME, progressListener, errorListener);
+      if (status.state !== "complete" && status.percentage < 100) {
+        await OfflineManager.addListener(existing.id, progressListener, errorListener);
+        listeningPackId = existing.id;
         await existing.resume();
       }
     } else {
-      await OfflineManager.createPack(
+      const pack = await OfflineManager.createPack(
         {
-          name: CAMBRIDGE_PACK_NAME,
-          styleURL: cambridgeMapStyle,
+          mapStyle: cambridgeMapStyle,
           bounds: CAMBRIDGE_BOUNDS,
           minZoom: 10,
           maxZoom: 15,
-          metadata: { area: "Cambridge", version: 1 },
+          metadata: { area: "Cambridge", version: CAMBRIDGE_PACK_VERSION },
         },
         progressListener,
         errorListener,
       );
+      listeningPackId = pack.id;
       onProgress({
         status: "downloading",
         percentage: 0,
@@ -124,7 +136,9 @@ export async function prepareCambridgeOfflineMap(
     });
   }
 
-  return () => OfflineManager.unsubscribe(CAMBRIDGE_PACK_NAME);
+  return () => {
+    if (listeningPackId) OfflineManager.removeListener(listeningPackId);
+  };
 }
 
-export const offlineMapPackName = CAMBRIDGE_PACK_NAME;
+export const offlineMapPackName = "Cambridge offline map";
