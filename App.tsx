@@ -3,6 +3,7 @@ import "./global.css";
 import Feather from "@expo/vector-icons/Feather";
 import { CameraView, type CameraType, useCameraPermissions } from "expo-camera";
 import { StatusBar } from "expo-status-bar";
+import * as Network from "expo-network";
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -49,6 +50,7 @@ import {
   stopSpeech,
 } from "./services/speechService";
 import { AppLanguageProvider } from "./services/appLanguage";
+import { prepareCambridgeOfflineMap } from "./services/offlineMap";
 
 type Screen =
   | "home"
@@ -140,6 +142,37 @@ export default function App() {
   const [translationError, setTranslationError] = useState<string | null>(null);
   const processingPulse = useRef(new Animated.Value(0)).current;
   const analysisRequestId = useRef(0);
+
+  // This is intentionally quiet: the Cambridge pack starts automatically once
+  // the app sees Wi-Fi, so people do not need to remember a download step.
+  useEffect(() => {
+    let active = true;
+    let started = false;
+    let stopListening: (() => void) | undefined;
+
+    const beginWhenOnWifi = async (network: Network.NetworkState) => {
+      if (
+        started ||
+        network.type !== Network.NetworkStateType.WIFI ||
+        network.isInternetReachable === false
+      ) {
+        return;
+      }
+      started = true;
+      stopListening = await prepareCambridgeOfflineMap(() => {});
+    };
+
+    void Network.getNetworkStateAsync().then(beginWhenOnWifi).catch(() => {});
+    const subscription = Network.addNetworkStateListener((network) => {
+      if (active) void beginWhenOnWifi(network);
+    });
+
+    return () => {
+      active = false;
+      subscription.remove();
+      stopListening?.();
+    };
+  }, []);
 
   useEffect(() => {
     if (screen !== "analysing") return;

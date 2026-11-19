@@ -61,7 +61,8 @@
           "icon": "./assets/icon.png",
           "color": "#244A3C"
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "extra": {
       "eas": {

@@ -24,9 +24,15 @@ import {
   type Coordinates,
   type RecyclingCentre,
 } from "../services/offlineRecyclingCentres";
+import {
+  getCambridgeOfflineMapProgress,
+  prepareCambridgeOfflineMap,
+  type OfflineMapProgress,
+} from "../services/offlineMap";
 import { getRoutePreview, type RoutePreview } from "../services/routing";
 import AppText from "./AppText";
 import OfflineCentreMap from "./OfflineCentreMap";
+import OfflineStreetMap from "./OfflineStreetMap";
 
 const cambridgeRegion: Region = { latitude: 52.2053, longitude: 0.1218, latitudeDelta: 0.42, longitudeDelta: 0.42 };
 
@@ -51,6 +57,11 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
     ...defaultRecyclingCentres,
   ]);
   const [isOffline, setIsOffline] = useState(false);
+  const [offlineMapProgress, setOfflineMapProgress] = useState<OfflineMapProgress>({
+    status: "waiting-for-wifi",
+    percentage: 0,
+    message: "Offline Cambridge map will download automatically on Wi-Fi.",
+  });
 
   useEffect(() => {
     let active = true;
@@ -70,6 +81,40 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
     return () => {
       active = false;
       subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let stopListening: (() => void) | undefined;
+    let downloadStarted = false;
+
+    const updateOfflineMap = async (state: Network.NetworkState) => {
+      if (!active) return;
+      if (!downloadStarted && state.type === Network.NetworkStateType.WIFI && state.isInternetReachable !== false) {
+        downloadStarted = true;
+        stopListening = await prepareCambridgeOfflineMap((progress) => {
+          if (active) setOfflineMapProgress(progress);
+        });
+      } else if (!downloadStarted && active) {
+        setOfflineMapProgress({
+          status: "waiting-for-wifi",
+          percentage: 0,
+          message: "Offline Cambridge map will download automatically on Wi-Fi.",
+        });
+      }
+    };
+
+    void getCambridgeOfflineMapProgress().then((progress) => {
+      if (active) setOfflineMapProgress(progress);
+    });
+    void Network.getNetworkStateAsync().then(updateOfflineMap).catch(() => {});
+    const subscription = Network.addNetworkStateListener(updateOfflineMap);
+
+    return () => {
+      active = false;
+      subscription.remove();
+      stopListening?.();
     };
   }, []);
 
@@ -166,12 +211,21 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
       </View>
       <View className="overflow-hidden rounded-[24px] border border-[#DCE6DC] bg-white">
         {isOffline ? (
-          <OfflineCentreMap
-            centres={centres}
-            selectedCentreId={selectedCentre?.id}
-            userLocation={userLocation}
-            onSelectCentre={selectCentre}
-          />
+          offlineMapProgress.status === "ready" ? (
+            <OfflineStreetMap
+              centres={centres}
+              selectedCentreId={selectedCentre?.id}
+              userLocation={userLocation}
+              onSelectCentre={selectCentre}
+            />
+          ) : (
+            <OfflineCentreMap
+              centres={centres}
+              selectedCentreId={selectedCentre?.id}
+              userLocation={userLocation}
+              onSelectCentre={selectCentre}
+            />
+          )
         ) : (
           <MapView ref={mapRef} provider={PROVIDER_GOOGLE} initialRegion={cambridgeRegion} style={styles.map} showsUserLocation={userLocation !== null} showsMyLocationButton accessibilityLabel="Map of nearby recycling centres">
             {centres
@@ -220,6 +274,14 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
           </Text>
         </View>
       )}
+      {offlineMapProgress.status !== "ready" && offlineMapProgress.status !== "unavailable" ? (
+        <View className="mt-3 flex-row items-center rounded-2xl bg-sage px-4 py-3">
+          {offlineMapProgress.status === "downloading" ? <ActivityIndicator size="small" color="#244A3C" /> : <Feather name="wifi" size={17} color="#244A3C" />}
+          <Text accessibilityLiveRegion="polite" className="ml-3 flex-1 text-sm font-semibold leading-5 text-forest">
+            {offlineMapProgress.message}
+          </Text>
+        </View>
+      ) : null}
       {selectedCentre && (
         <View className="mt-4 rounded-[20px] border border-[#DCE6DC] bg-white p-4">
           <Text className="text-[15px] font-extrabold text-ink">
