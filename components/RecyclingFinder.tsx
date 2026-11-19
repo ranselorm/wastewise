@@ -25,6 +25,7 @@ import {
   type RecyclingCentre,
 } from "../services/offlineRecyclingCentres";
 import {
+  canDownloadOfflineMap,
   getCambridgeOfflineMapProgress,
   prepareCambridgeOfflineMap,
   type OfflineMapProgress,
@@ -91,7 +92,7 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
 
     const updateOfflineMap = async (state: Network.NetworkState) => {
       if (!active) return;
-      if (!downloadStarted && state.type === Network.NetworkStateType.WIFI && state.isInternetReachable !== false) {
+      if (!downloadStarted && canDownloadOfflineMap(state)) {
         downloadStarted = true;
         stopListening = await prepareCambridgeOfflineMap((progress) => {
           if (active) setOfflineMapProgress(progress);

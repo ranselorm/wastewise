@@ -1,4 +1,5 @@
 import { OfflineManager, type OfflinePackStatus } from "@maplibre/maplibre-react-native";
+import * as Network from "expo-network";
 
 const CAMBRIDGE_PACK_NAME = "wastewise-cambridge-streets-v1";
 const CAMBRIDGE_BOUNDS: [GeoJSON.Position, GeoJSON.Position] = [
@@ -17,6 +18,19 @@ export type OfflineMapProgress = {
   percentage: number;
   message: string;
 };
+
+/**
+ * Android emulators commonly report a connected desktop network as `UNKNOWN`.
+ * Treat that the same as Wi-Fi, but never start a sizeable map download on a
+ * positively identified cellular connection.
+ */
+export function canDownloadOfflineMap(network: Network.NetworkState): boolean {
+  return (
+    network.isConnected !== false &&
+    network.isInternetReachable !== false &&
+    network.type !== Network.NetworkStateType.CELLULAR
+  );
+}
 
 function fromPackStatus(status: OfflinePackStatus): OfflineMapProgress {
   const percentage = Math.max(0, Math.min(100, Math.round(status.percentage)));

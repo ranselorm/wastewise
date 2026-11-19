@@ -50,7 +50,10 @@ import {
   stopSpeech,
 } from "./services/speechService";
 import { AppLanguageProvider } from "./services/appLanguage";
-import { prepareCambridgeOfflineMap } from "./services/offlineMap";
+import {
+  canDownloadOfflineMap,
+  prepareCambridgeOfflineMap,
+} from "./services/offlineMap";
 
 type Screen =
   | "home"
@@ -153,8 +156,7 @@ export default function App() {
     const beginWhenOnWifi = async (network: Network.NetworkState) => {
       if (
         started ||
-        network.type !== Network.NetworkStateType.WIFI ||
-        network.isInternetReachable === false
+        !canDownloadOfflineMap(network)
       ) {
         return;
       }
