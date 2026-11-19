@@ -218,6 +218,13 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
               selectedCentreId={selectedCentre?.id}
               userLocation={userLocation}
               onSelectCentre={selectCentre}
+              onMapError={() =>
+                setOfflineMapProgress({
+                  status: "error",
+                  percentage: 0,
+                  message: "The offline map could not open. Saved centre details are still available.",
+                })
+              }
             />
           ) : (
             <OfflineCentreMap
@@ -281,6 +288,8 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
             <ActivityIndicator size="small" color="#244A3C" />
           ) : offlineMapProgress.status === "ready" ? (
             <Feather name="check-circle" size={17} color="#244A3C" />
+          ) : offlineMapProgress.status === "error" ? (
+            <Feather name="alert-triangle" size={17} color="#B86635" />
           ) : (
             <Feather name="wifi" size={17} color="#244A3C" />
           )}

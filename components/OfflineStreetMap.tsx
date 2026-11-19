@@ -1,5 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 import { Camera, Map, Marker } from "@maplibre/maplibre-react-native";
+import { Component, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { cambridgeMapStyle } from "../services/offlineMap";
 import type { Coordinates, RecyclingCentre } from "../services/offlineRecyclingCentres";
@@ -9,7 +10,27 @@ type OfflineStreetMapProps = {
   selectedCentreId?: string;
   userLocation: Coordinates | null;
   onSelectCentre: (centre: RecyclingCentre) => void;
+  onMapError: () => void;
 };
+
+class OfflineMapErrorBoundary extends Component<
+  { children: ReactNode; onMapError: () => void },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onMapError();
+  }
+
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
+}
 
 /** Real MapLibre street map backed by the downloaded Cambridge offline pack. */
 export default function OfflineStreetMap({
@@ -17,39 +38,39 @@ export default function OfflineStreetMap({
   selectedCentreId,
   userLocation,
   onSelectCentre,
+  onMapError,
 }: OfflineStreetMapProps) {
   if (!cambridgeMapStyle) return null;
 
   return (
     <View style={styles.wrapper}>
-      <Map mapStyle={cambridgeMapStyle} style={styles.map}>
-        <Camera initialViewState={{ center: [0.1218, 52.2053], zoom: 10.8 }} />
-        {centres.map((centre) => {
-          const selected = centre.id === selectedCentreId;
-          return (
-            <Marker
-              lngLat={[centre.longitude, centre.latitude]}
-              id={centre.id}
-              key={centre.id}
-              onPress={() => onSelectCentre(centre)}
-            >
-              <View style={[styles.pin, selected && styles.selectedPin]}>
-                <Feather name="map-pin" color="#FFFFFF" size={16} />
+      <OfflineMapErrorBoundary onMapError={onMapError}>
+        <Map mapStyle={cambridgeMapStyle} style={styles.map}>
+          <Camera initialViewState={{ center: [0.1218, 52.2053], zoom: 10.8 }} />
+          {centres.map((centre) => {
+            const selected = centre.id === selectedCentreId;
+            return (
+              <Marker
+                lngLat={[centre.longitude, centre.latitude]}
+                id={centre.id}
+                key={centre.id}
+                onPress={() => onSelectCentre(centre)}
+              >
+                <View style={[styles.pin, selected && styles.selectedPin]}>
+                  <Feather name="map-pin" color="#FFFFFF" size={16} />
+                </View>
+              </Marker>
+            );
+          })}
+          {userLocation ? (
+            <Marker lngLat={[userLocation.longitude, userLocation.latitude]} id="saved-user-location">
+              <View style={styles.userPin}>
+                <Feather name="navigation" color="#FFFFFF" size={14} />
               </View>
             </Marker>
-          );
-        })}
-        {userLocation ? (
-          <Marker
-            lngLat={[userLocation.longitude, userLocation.latitude]}
-            id="saved-user-location"
-          >
-            <View style={styles.userPin}>
-              <Feather name="navigation" color="#FFFFFF" size={14} />
-            </View>
-          </Marker>
-        ) : null}
-      </Map>
+          ) : null}
+        </Map>
+      </OfflineMapErrorBoundary>
       <View pointerEvents="none" style={styles.badge}>
         <Feather name="download" color="#244A3C" size={14} />
         <Text style={styles.badgeText}>Offline Cambridge map</Text>
