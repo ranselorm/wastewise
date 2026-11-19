@@ -20,8 +20,10 @@ yarn-error.*
 .env*.local
 *.tsbuildinfo
 /ios
+/ios/
 /android/build/
 /android/app/build/
+/android/app/build/**
 /android/.gradle/
 /android/.idea/
 /android/.cxx/
@@ -35,6 +37,7 @@ yarn-error.*
 /ml/data/
 /ml/models/
 /ml/reports/
+/ml/
 /server/.env
 /server/node_modules/
 /Wastewise_FINAL_Colab_bundle.zip
