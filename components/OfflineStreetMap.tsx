@@ -1,5 +1,5 @@
 import Feather from "@expo/vector-icons/Feather";
-import { Camera, MapView, PointAnnotation } from "@maplibre/maplibre-react-native";
+import { Camera, Map, Marker } from "@maplibre/maplibre-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { cambridgeMapStyle } from "../services/offlineMap";
 import type { Coordinates, RecyclingCentre } from "../services/offlineRecyclingCentres";
@@ -22,42 +22,34 @@ export default function OfflineStreetMap({
 
   return (
     <View style={styles.wrapper}>
-      <MapView
-        attributionEnabled
-        compassEnabled
-        logoEnabled={false}
-        mapStyle={cambridgeMapStyle}
-        style={styles.map}
-      >
-        <Camera defaultSettings={{ centerCoordinate: [0.1218, 52.2053], zoomLevel: 10.8 }} />
+      <Map mapStyle={cambridgeMapStyle} style={styles.map}>
+        <Camera initialViewState={{ center: [0.1218, 52.2053], zoom: 10.8 }} />
         {centres.map((centre) => {
           const selected = centre.id === selectedCentreId;
           return (
-            <PointAnnotation
-              coordinate={[centre.longitude, centre.latitude]}
+            <Marker
+              lngLat={[centre.longitude, centre.latitude]}
               id={centre.id}
               key={centre.id}
-              onSelected={() => onSelectCentre(centre)}
-              title={centre.name}
+              onPress={() => onSelectCentre(centre)}
             >
               <View style={[styles.pin, selected && styles.selectedPin]}>
                 <Feather name="map-pin" color="#FFFFFF" size={16} />
               </View>
-            </PointAnnotation>
+            </Marker>
           );
         })}
         {userLocation ? (
-          <PointAnnotation
-            coordinate={[userLocation.longitude, userLocation.latitude]}
+          <Marker
+            lngLat={[userLocation.longitude, userLocation.latitude]}
             id="saved-user-location"
-            title="Your saved location"
           >
             <View style={styles.userPin}>
               <Feather name="navigation" color="#FFFFFF" size={14} />
             </View>
-          </PointAnnotation>
+          </Marker>
         ) : null}
-      </MapView>
+      </Map>
       <View pointerEvents="none" style={styles.badge}>
         <Feather name="download" color="#244A3C" size={14} />
         <Text style={styles.badgeText}>Offline Cambridge map</Text>

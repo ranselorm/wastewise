@@ -2,9 +2,11 @@ import { OfflineManager, type OfflinePackStatus } from "@maplibre/maplibre-react
 import * as Network from "expo-network";
 
 const CAMBRIDGE_PACK_VERSION = 1;
-const CAMBRIDGE_BOUNDS: [GeoJSON.Position, GeoJSON.Position] = [
-  [0.015, 52.155],
-  [0.245, 52.27],
+const CAMBRIDGE_BOUNDS: [number, number, number, number] = [
+  0.015,
+  52.155,
+  0.245,
+  52.27,
 ];
 
 const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY;

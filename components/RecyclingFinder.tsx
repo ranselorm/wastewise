@@ -275,9 +275,15 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
           </Text>
         </View>
       )}
-      {offlineMapProgress.status !== "ready" && offlineMapProgress.status !== "unavailable" ? (
+      {offlineMapProgress.status !== "unavailable" ? (
         <View className="mt-3 flex-row items-center rounded-2xl bg-sage px-4 py-3">
-          {offlineMapProgress.status === "downloading" ? <ActivityIndicator size="small" color="#244A3C" /> : <Feather name="wifi" size={17} color="#244A3C" />}
+          {offlineMapProgress.status === "downloading" ? (
+            <ActivityIndicator size="small" color="#244A3C" />
+          ) : offlineMapProgress.status === "ready" ? (
+            <Feather name="check-circle" size={17} color="#244A3C" />
+          ) : (
+            <Feather name="wifi" size={17} color="#244A3C" />
+          )}
           <Text accessibilityLiveRegion="polite" className="ml-3 flex-1 text-sm font-semibold leading-5 text-forest">
             {offlineMapProgress.message}
           </Text>
