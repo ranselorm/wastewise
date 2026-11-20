@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     borderColor: "#C8DBC9",
     borderRadius: 18,
     borderWidth: 1,
-    height: 246,
+    height: 306,
     overflow: "hidden",
     position: "relative",
   },

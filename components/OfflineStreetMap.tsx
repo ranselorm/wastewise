@@ -80,8 +80,8 @@ export default function OfflineStreetMap({
 }
 
 const styles = StyleSheet.create({
-  wrapper: { height: 270, position: "relative", width: "100%" },
-  map: { height: 270, width: "100%" },
+  wrapper: { height: 330, position: "relative", width: "100%" },
+  map: { height: 330, width: "100%" },
   pin: {
     alignItems: "center",
     backgroundColor: "#244A3C",

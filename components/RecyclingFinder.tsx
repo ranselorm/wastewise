@@ -200,11 +200,15 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <View className="flex-1 pt-5">
+    <ScrollView
+      className="flex-1 pt-5"
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
       <View className="mb-4 flex-row items-center justify-between">
         <View className="flex-1 pr-4">
           <AppText className="text-[11px] font-extrabold tracking-[1.4px] text-forest-muted">LIVE LOCAL FINDER</AppText>
-          <AppText className="mt-2 text-[29px] font-extrabold tracking-tight text-ink">Recycling centres near you</AppText>
+          <AppText className="mt-2 text-[25px] font-extrabold leading-[30px] tracking-tight text-ink">Recycling centres near you</AppText>
         </View>
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Back to your recycling result" className="h-11 w-11 items-center justify-center rounded-full bg-sage">
           <Feather name="x" size={21} color="#244A3C" />
@@ -282,7 +286,7 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
           </Text>
         </View>
       )}
-      {offlineMapProgress.status !== "unavailable" ? (
+      {offlineMapProgress.status !== "unavailable" && !(isOffline && offlineMapProgress.status === "ready") ? (
         <View className="mt-3 flex-row items-center rounded-2xl bg-sage px-4 py-3">
           {offlineMapProgress.status === "downloading" ? (
             <ActivityIndicator size="small" color="#244A3C" />
@@ -333,7 +337,7 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
           )}
         </View>
       )}
-      <ScrollView className="mt-4" showsVerticalScrollIndicator={false}>
+      <View className="mt-4">
         <AppText className="mb-2 text-[11px] font-extrabold tracking-[1.2px] text-forest-muted">CAMBRIDGE-AREA CENTRES</AppText>
         {sortedCentres.map((centre) => (
           <Pressable key={centre.id} onPress={() => selectCentre(centre)} accessibilityRole="button" accessibilityLabel={`Select ${centre.name} for directions`} className="mb-3 flex-row items-center rounded-[20px] border border-[#E2E9E1] bg-white p-4 active:bg-sage">
@@ -343,13 +347,14 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
           </Pressable>
         ))}
         <AppText className="mb-5 px-1 text-xs leading-4 text-footer">Check accepted materials and opening hours before travelling.</AppText>
-      </ScrollView>
-    </View>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  map: { height: 270, width: "100%" },
+  content: { paddingBottom: 28 },
+  map: { height: 330, width: "100%" },
   routePin: {
     alignItems: "center",
     backgroundColor: "#146CBB",
