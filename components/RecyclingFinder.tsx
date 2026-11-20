@@ -58,6 +58,7 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
     ...defaultRecyclingCentres,
   ]);
   const [isOffline, setIsOffline] = useState(false);
+  const [hasNetworkConnection, setHasNetworkConnection] = useState(true);
   const [offlineMapProgress, setOfflineMapProgress] = useState<OfflineMapProgress>({
     status: "waiting-for-wifi",
     percentage: 0,
@@ -68,6 +69,7 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
     let active = true;
     const updateNetworkState = (state: Network.NetworkState) => {
       if (!active) return;
+      setHasNetworkConnection(state.isConnected !== false);
       setIsOffline(
         state.isConnected === false || state.isInternetReachable === false,
       );
@@ -282,7 +284,9 @@ export default function RecyclingFinder({ onClose }: { onClose: () => void }) {
         <View className="mt-3 flex-row items-center rounded-2xl border border-[#DCE6DC] bg-white px-4 py-3">
           <Feather name="download-cloud" size={17} color="#244A3C" />
           <Text accessibilityLiveRegion="polite" className="ml-3 flex-1 text-sm font-semibold leading-5 text-forest">
-            You are offline. Saved recycling-centre details are still available.
+            {hasNetworkConnection
+              ? "Live maps are unavailable on this connection. Saved recycling-centre details are still available."
+              : "You are offline. Saved recycling-centre details are still available."}
           </Text>
         </View>
       )}
